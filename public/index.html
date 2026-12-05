@@ -506,6 +506,29 @@ body { background: #081827; }
 .account-menu a:hover, .account-menu button:hover { background:#214556; }
 .account-menu [hidden] { display:none; }
 #menuStatus { padding:5px 10px; font-size:13px; }
+.guest-account-actions { display:flex; align-items:center; gap:6px; }
+.guest-account-actions[hidden], .user[hidden] { display:none; }
+.guest-account-actions a {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 10px;
+  border:1px solid transparent; border-radius:9px; color:#f2fbff; font-weight:650; white-space:nowrap;
+}
+.guest-account-actions .guest-signup { border-color:#ffffff38; background:#ffffff0c; }
+.guest-account-actions a:hover { background:#ffffff19; }
+.user-name { display:block; max-width:clamp(68px, 16vw, 190px); overflow:hidden; text-overflow:ellipsis; }
+.account-menu-name {
+  margin:0 0 4px; padding:8px 12px; font-weight:700; overflow-wrap:anywhere;
+  border-bottom:1px solid #ffffff24;
+}
+.auth-notice { color:#c9f0de; margin:4px 0 10px; line-height:1.5; }
+.auth-notice:empty { display:none; }
+.field-optional { color:#c4d8e5; font-size:.9em; font-weight:400; }
+.profile-next { margin-bottom:0; }
+@media (max-width:420px) {
+  .guest-account-actions { gap:2px; }
+  .guest-account-actions a { font-size:14px; padding-inline:7px; }
+  .header-tools:has(.guest-account-actions:not([hidden])) .bell { width:32px; }
+  .header-tools:has(.guest-account-actions:not([hidden])) .bell svg { width:22px; height:22px; }
+}
 
 /* Pair the clean interface type with an expressive editorial accent. */
 .headline .l2 {
@@ -947,15 +970,20 @@ body { background: #081827; }
         <p><b>You’re all caught up</b></p>
         <p>Open Check eligibility to see opportunities that match your saved answers.</p>
       </div>
-      <button class="user" id="accountMenuButton" type="button" aria-expanded="false" aria-controls="accountMenu" aria-label="Account menu">
+      <div id="guestAccountActions" class="guest-account-actions" aria-label="Account">
+        <a href="#/login">Sign in</a>
+        <a class="guest-signup" href="#/signup">Sign up</a>
+      </div>
+      <button class="user" id="accountMenuButton" type="button" aria-expanded="false" aria-controls="accountMenu" aria-label="Account menu" hidden>
         <span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="#fff"/><path d="M4.5 21a7.5 6 0 0 1 15 0z" fill="#fff"/></svg></span>
         <span class="user-name" id="accountGreeting">Account</span>
         <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div id="accountMenu" class="account-menu" hidden>
-        <a href="#/login" data-guest>Log in</a>
-        <a href="#/signup" data-guest>Sign up</a>
-        <button type="button" id="accountLogout" hidden>Log out</button>
+        <p id="accountMenuName" class="account-menu-name"></p>
+        <a href="#/profile">Academic profile</a>
+        <a href="#/eligibility">My opportunity matches</a>
+        <button type="button" id="accountLogout">Sign out</button>
         <p id="menuStatus" role="status"></p>
       </div>
     </div>
@@ -1023,7 +1051,7 @@ body { background: #081827; }
       <div class="account-panel">
         <a class="account-back" href="#/">← Back to your journey</a>
         <h1 id="academicTitle" tabindex="-1">Your academic profile</h1>
-        <p class="auth-switch">Tell us what you study and what you’re interested in.</p>
+        <p class="auth-switch">Add your degree, major and skills so Opportunity Bridge can suggest opportunities that fit your background.</p>
         <form id="academicForm" class="auth-form">
           <fieldset id="academicFields" disabled>
             <label for="degreeLevel">Degree level</label>
@@ -1046,6 +1074,7 @@ body { background: #081827; }
           </fieldset>
           <p id="academicStatus" class="auth-status" role="status"></p>
         </form>
+        <p class="auth-switch profile-next" id="academicNext" hidden><a href="#/eligibility" id="academicNextLink">Find matching opportunities</a></p>
       </div>
     </section>
     <section id="account" class="account-page" aria-labelledby="accountTitle" hidden>
@@ -1053,31 +1082,30 @@ body { background: #081827; }
         <a class="account-back" href="#/">← Back to the journey</a>
         <h1 id="accountTitle" tabindex="-1">Create your account</h1>
         <form id="signupForm" class="auth-form">
-          <label for="accountName">Username</label>
-          <input id="accountName" type="text" autocomplete="username" required pattern="[A-Za-z0-9_]{3,24}" aria-describedby="usernameHint">
-          <small id="usernameHint" aria-live="polite" hidden>Use 3–24 letters, numbers or underscores.</small>
           <label for="accountEmail">Email address</label>
-          <input id="accountEmail" type="email" autocomplete="email" required maxlength="254">
+          <input id="accountEmail" type="email" autocomplete="username" required maxlength="254">
           <label for="accountPassword">Password</label>
           <input id="accountPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="passwordHint">
           <small id="passwordHint" aria-live="polite" hidden>Use at least 8 characters.</small>
+          <label for="accountName">Display name <span class="field-optional">(optional)</span></label>
+          <input id="accountName" type="text" autocomplete="name" maxlength="80">
           <button class="cta" type="submit">Sign up</button>
           <p class="auth-status" role="status"></p>
         </form>
-        <p class="auth-switch">Already have an account? <a href="#/login">Log in</a></p>
-        <p class="auth-switch"><a href="#/forgot-password">Forgot password?</a></p>
+        <p class="auth-switch">Already have an account? <a id="signupSignIn" href="#/login">Sign in</a></p>
       </div>
     </section>
     <section id="login" class="account-page" aria-labelledby="loginTitle" hidden>
       <div class="account-panel">
         <a class="account-back" href="#/">← Back to the journey</a>
-        <h1 id="loginTitle" tabindex="-1">Log in</h1>
+        <h1 id="loginTitle" tabindex="-1">Sign in</h1>
+        <p id="signInNotice" class="auth-notice" role="status"></p>
         <form id="loginForm" class="auth-form">
-          <label for="loginIdentifier">Username or email address</label>
-          <input id="loginIdentifier" type="text" autocomplete="username" required maxlength="254">
+          <label for="loginIdentifier">Email address or username</label>
+          <input id="loginIdentifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254">
           <label for="loginPassword">Password</label>
           <input id="loginPassword" type="password" autocomplete="current-password" required maxlength="128">
-          <button class="cta" type="submit">Log in</button>
+          <button class="cta" type="submit">Sign in</button>
           <p class="auth-status" role="status"></p>
         </form>
         <p class="auth-switch">Need an account? <a href="#/signup">Sign up</a></p>
@@ -1086,7 +1114,7 @@ body { background: #081827; }
     </section>
     <section id="forgotPassword" class="account-page" aria-labelledby="forgotTitle" hidden>
       <div class="account-panel">
-        <a class="account-back" href="#/login">← Back to log in</a>
+        <a class="account-back" href="#/login">← Back to sign in</a>
         <h1 id="forgotTitle" tabindex="-1">Forgot password?</h1>
         <form id="forgotForm" class="auth-form">
           <label for="resetEmail">Email address</label>
@@ -1098,7 +1126,7 @@ body { background: #081827; }
     </section>
     <section id="resetPassword" class="account-page" aria-labelledby="resetTitle" hidden>
       <div class="account-panel">
-        <a class="account-back" href="#/login">← Back to log in</a>
+        <a class="account-back" href="#/login">← Back to sign in</a>
         <h1 id="resetTitle" tabindex="-1">Choose a new password</h1>
         <form id="resetForm" class="auth-form">
           <label for="newPassword">New password</label>
@@ -1862,7 +1890,7 @@ body { background: #081827; }
   var NAV = { '#/opportunities': 'opportunities', '#/eligibility': 'opportunities', '#/prepare': 'opportunities', '#/resources': 'resources', '#/about': 'about' };
 
   function skipProfileOnHome() {
-    if (!$('home').hidden && active === 0 && window.opportunityAccount?.signedIn) go(1, false);
+    if (!$('home').hidden && active === 0 && window.opportunityAccount?.profileComplete) go(1, false);
   }
 
   function route() {
@@ -1961,6 +1989,9 @@ body { background: #081827; }
   'use strict';
   var menu = document.getElementById('accountMenu');
   var toggle = document.getElementById('accountMenuButton');
+  var guestActions = document.getElementById('guestAccountActions');
+  var loginIdentifier = document.getElementById('loginIdentifier');
+  var signInNotice = document.getElementById('signInNotice');
   var logout = document.getElementById('accountLogout');
   var menuStatus = document.getElementById('menuStatus');
   var revision = 0;
@@ -1976,13 +2007,16 @@ body { background: #081827; }
   function showUser(user) {
     var changed = !!currentUser !== !!user;
     currentUser = user;
-    var label = user ? 'Hi, ' + user.username : 'Account';
+    var name = user?.displayName || user?.username || '';
+    var label = user ? 'Hi, ' + name : 'Account';
     document.getElementById('accountGreeting').textContent = label;
-    toggle.setAttribute('aria-label', user ? 'Account menu for ' + user.username : 'Account menu');
-    menu.querySelectorAll('[data-guest]').forEach(function (link) { link.hidden = !!user; });
-    logout.hidden = !user;
-    profileStep.classList.toggle('is-complete', !!user);
-    profileStep.setAttribute('aria-label', profileLabel + (user ? ' (completed)' : ''));
+    document.getElementById('accountMenuName').textContent = name;
+    toggle.setAttribute('aria-label', user ? 'Account menu for ' + name : 'Account menu');
+    guestActions.hidden = !!user;
+    toggle.hidden = !user;
+    if (!user) showMenu(false);
+    profileStep.classList.toggle('is-complete', !!user?.hasProfile);
+    profileStep.setAttribute('aria-label', profileLabel + (user?.hasProfile ? ' (completed)' : ''));
     if (changed) window.dispatchEvent(new CustomEvent('opportunity-session-change', {detail:{signedIn:!!user}}));
   }
 
@@ -2008,6 +2042,8 @@ body { background: #081827; }
     if (action === 'profile') return data.profile;
     if (action === 'preferences') return data.preferences;
     if (action === 'matching') return data.answers;
+    if (action === 'signup' && data.created !== true) throw new Error('Registration could not be confirmed. Try signing in with your email.');
+    if (action === 'login' && !data.user?.username) throw new Error('Sign-in could not be confirmed. Please try again.');
     return data.user;
   }
 
@@ -2026,6 +2062,7 @@ body { background: #081827; }
   });
   window.addEventListener('hashchange', function () {
     showMenu(false);
+    signInNotice.textContent = '';
     document.querySelectorAll('.auth-form input[type="password"]').forEach(function (input) { input.value = ''; });
     document.querySelectorAll('.auth-status').forEach(function (status) { status.textContent = ''; });
     refreshHints();
@@ -2034,6 +2071,8 @@ body { background: #081827; }
   var academic = document.getElementById('academicForm');
   var academicFields = document.getElementById('academicFields');
   var academicStatus = document.getElementById('academicStatus');
+  var academicNext = document.getElementById('academicNext');
+  var academicNextLink = document.getElementById('academicNextLink');
   var profileFields = ['degreeLevel', 'major', 'studyYear', 'skills', 'languages', 'interests'];
   var profileRequest = 0;
   var returnTo = '';   // where to go after sign-in, when a signed-out visitor was sent away from a page
@@ -2067,6 +2106,7 @@ body { background: #081827; }
       academic.reset();
       academicFields.disabled = true;
       academicStatus.textContent = '';
+      academicNext.hidden = true;
     }
     if (!['#/login', '#/signup', '#/forgot-password'].includes(location.hash) && !GATED.includes(location.hash)) rememberReturn('');
     if (!GATED.includes(location.hash)) return;
@@ -2074,7 +2114,7 @@ body { background: #081827; }
     if (version !== profileRequest) return;
     if (!currentUser) {
       rememberReturn(location.hash);
-      location.replace('#/signup');
+      location.replace('#/login');
       return;
     }
     if (location.hash !== '#/profile') return;
@@ -2084,6 +2124,7 @@ body { background: #081827; }
       var profile = await request('profile');
       if (version !== profileRequest) return;
       profileFields.forEach(function (key) { academic.elements[key].value = profile?.[key] || ''; });
+      academicNext.hidden = !profile;
       academicFields.disabled = false;
     } catch (error) {
       if (version === profileRequest) profileError(error);
@@ -2099,7 +2140,11 @@ body { background: #081827; }
     academicStatus.textContent = '';
     try {
       await request('profile', profile);
-      if (version === profileRequest) academicStatus.textContent = 'Profile saved.';
+      if (version === profileRequest && currentUser) {
+        showUser({...currentUser, hasProfile:true});
+        academicStatus.textContent = 'Profile saved.';
+        academicNext.hidden = false;
+      }
     } catch (error) {
       if (version === profileRequest) profileError(error);
     } finally {
@@ -2107,16 +2152,27 @@ body { background: #081827; }
     }
   });
 
-  var username = document.getElementById('accountName');
   var passwords = ['accountPassword', 'newPassword'].map(function (id) { return document.getElementById(id); });
   function refreshHints() {
-    document.getElementById('usernameHint').hidden = !username.value || username.validity.valid;
     passwords.forEach(function (input) {
       document.getElementById(input.getAttribute('aria-describedby')).hidden = !input.value;
     });
   }
-  [username].concat(passwords).forEach(function (input) {
+  passwords.forEach(function (input) {
     input.addEventListener('input', refreshHints);
+  });
+
+  function openSignIn(message, email) {
+    if (email) loginIdentifier.value = email.trim();
+    window.addEventListener('hashchange', function () {
+      signInNotice.textContent = message;
+    }, {once:true});
+    location.replace('#/login');
+  }
+
+  document.getElementById('signupSignIn').addEventListener('click', function () {
+    var email = document.getElementById('accountEmail').value.trim();
+    if (email) loginIdentifier.value = email;
   });
 
   function connectForm(id, action, fields, onSuccess) {
@@ -2137,15 +2193,7 @@ body { background: #081827; }
         var user = await request(action, payload);
         form.reset();
         refreshHints();
-        if (onSuccess) {
-          onSuccess(status);
-        } else {
-          revision++;
-          showUser(user);
-          location.hash = returnTo || '#/';
-          rememberReturn('');
-          if (location.hash === '#/') toggle.focus();
-        }
+        onSuccess(status, user, payload);
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -2153,18 +2201,24 @@ body { background: #081827; }
       }
     });
   }
-  connectForm('signupForm', 'signup', { username: 'accountName', email: 'accountEmail', password: 'accountPassword' });
-  connectForm('loginForm', 'login', { identifier: 'loginIdentifier', password: 'loginPassword' });
+  connectForm('signupForm', 'signup', { displayName: 'accountName', email: 'accountEmail', password: 'accountPassword' }, function (_, user, payload) {
+    openSignIn('Account created. Sign in with your email and password.', payload.email);
+  });
+  connectForm('loginForm', 'login', { identifier: 'loginIdentifier', password: 'loginPassword' }, function (_, user) {
+    revision++;
+    showUser(user);
+    academicNextLink.href = returnTo === '#/prepare' ? returnTo : '#/eligibility';
+    var next = user.hasProfile ? returnTo || '#/opportunities' : '#/profile';
+    rememberReturn('');
+    location.replace(next);
+  });
   connectForm('forgotForm', 'forgot-password', { email: 'resetEmail' }, function (status) {
     status.textContent = 'If an account uses that email address, a password reset link will arrive shortly.';
   });
   connectForm('resetForm', 'reset-password', { password: 'newPassword' }, function () {
     revision++;
     showUser(null);
-    window.addEventListener('hashchange', function () {
-      document.querySelector('#loginForm .auth-status').textContent = 'Password updated. Log in with your new password.';
-    }, {once:true});
-    location.replace('#/login');
+    openSignIn('Password updated. Sign in with your new password.');
   });
 
   logout.addEventListener('click', async function () {
@@ -2176,7 +2230,7 @@ body { background: #081827; }
       showUser(null);
       showMenu(false);
       location.hash = '#/';
-      toggle.focus();
+      guestActions.querySelector('a').focus();
     } catch (error) {
       menuStatus.textContent = error.message;
     } finally {
@@ -2190,7 +2244,8 @@ body { background: #081827; }
   window.opportunityAccount = {
     ready: initialSession,
     request: request,
-    get signedIn() { return !!currentUser; }
+    get signedIn() { return !!currentUser; },
+    get profileComplete() { return !!currentUser?.hasProfile; }
   };
   window.addEventListener('hashchange', updateProfileRoute);
   updateProfileRoute();

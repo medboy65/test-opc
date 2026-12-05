@@ -8,6 +8,10 @@ const hex = bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16)
 const random = size => hex(crypto.getRandomValues(new Uint8Array(size)));
 const digest = async text => hex(await crypto.subtle.digest('SHA-256', encode.encode(text)));
 const now = () => Math.floor(Date.now() / 1000);
+const validEmail = email => email.length <= 254 &&
+  /^[^\s@\u0000-\u001f\u007f]+@[^\s@\u0000-\u001f\u007f]+\.[^\s@\u0000-\u001f\u007f]+$/.test(email);
+const accountIdentity = 'accounts.username, accounts.display_name, ' +
+  'EXISTS (SELECT 1 FROM academic_profiles WHERE academic_profiles.account_id = accounts.id) AS has_profile';
 
 function json(payload, status = 200, sessionCookie) {
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -39,13 +43,21 @@ async function currentSession(request, db) {
     .bind(await digest(token), now()).first();
 }
 
+function publicUser(account) {
+  return {
+    username: account.username,
+    displayName: account.display_name || account.username,
+    hasProfile: Boolean(account.has_profile)
+  };
+}
+
 async function beginSession(db, request, account) {
   const oldToken = sessionToken(request);
   if (oldToken) await db.prepare('DELETE FROM account_sessions WHERE token_hash = ?').bind(await digest(oldToken)).run();
   const token = random(32);
   await db.prepare('INSERT INTO account_sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)')
     .bind(await digest(token), account.id, now() + lifetime).run();
-  return json({ user: { username: account.username } }, 200, cookie(token, lifetime));
+  return json({ user: publicUser(account) }, 200, cookie(token, lifetime));
 }
 
 async function limit(db, bucket, maximum) {
@@ -213,6 +225,35 @@ async function matchingAnswers(request, url, db) {
   return json({answers: saved});
 }
 
+async function createAccount(db, data, email, username) {
+  if (!validEmail(email)) return json({ error: 'Enter a valid email address.' }, 400);
+  if (username && !/^[a-zA-Z0-9_]{3,24}$/.test(username)) {
+    return json({ error: 'Use 3 to 24 letters, numbers or underscores for your username.' }, 400);
+  }
+  let name = '';
+  if (data.displayName !== undefined) {
+    name = typeof data.displayName === 'string' ? data.displayName.trim() : null;
+    if (name === null || name.length > 80 || /[\u0000-\u001f\u007f]/.test(name)) {
+      return json({ error: 'Enter a name of up to 80 characters.' }, 400);
+    }
+  }
+  if (!name) name = username || email.split('@')[0].replace(/[._-]+/g, ' ').trim().slice(0, 80) || 'Student';
+  const usernameKey = username || 'student_' + random(16);
+  const salt = random(16);
+  const hash = await passwordHash(data.password, salt);
+  const created = await db.prepare(
+    'INSERT INTO accounts (username, username_key, email, salt, password_hash, display_name) VALUES (?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT DO NOTHING RETURNING id'
+  ).bind(usernameKey, usernameKey.toLowerCase(), email, salt, hash, name).first();
+  if (created) return json({ created: true }, 201);
+  const existing = await db.prepare('SELECT id FROM accounts WHERE email = ?').bind(email).first();
+  if (existing) {
+    return json({ code: 'email_registered', error: 'This email address is already registered. Sign in instead.' }, 409);
+  }
+  if (username) return json({ error: 'This username is already in use.' }, 409);
+  return json({ error: 'The account could not be created. Please try again.' }, 503);
+}
+
 async function auth(request, url, env, ctx) {
   const db = env.DB;
   const path = url.pathname;
@@ -222,11 +263,11 @@ async function auth(request, url, env, ctx) {
   if (path === '/api/auth/session' && request.method === 'GET') {
     const token = sessionToken(request);
     if (!token) return json({ user: null });
-    const user = await db.prepare(
-      'SELECT accounts.username FROM account_sessions JOIN accounts ON accounts.id = account_sessions.account_id ' +
+    const account = await db.prepare(
+      'SELECT ' + accountIdentity + ' FROM account_sessions JOIN accounts ON accounts.id = account_sessions.account_id ' +
       'WHERE account_sessions.token_hash = ? AND account_sessions.expires_at > ?'
     ).bind(await digest(token), now()).first();
-    return json({ user });
+    return json({ user: account ? publicUser(account) : null });
   }
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
   if (request.headers.get('Origin') !== url.origin ||
@@ -252,7 +293,7 @@ async function auth(request, url, env, ctx) {
       return json({ error: 'Password reset email is unavailable right now.' }, 503);
     }
     const email = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    if (!validEmail(email)) {
       return json({ error: 'Enter a valid email address.' }, 400);
     }
     if (await limit(db, 'reset-ip:' + await digest(ip), 12)) return json({ error: 'Too many attempts. Try again later.' }, 429);
@@ -271,26 +312,16 @@ async function auth(request, url, env, ctx) {
   const field = key => typeof data[key] === 'string' ? data[key].trim() : '';
   const username = field('username');
   const email = field('email').toLowerCase();
-  const identifier = field('identifier').toLowerCase();
-  if (signup && (!/^[a-zA-Z0-9_]{3,24}$/.test(username) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)) {
-    return json({ error: 'Enter a valid username and email address.' }, 400);
-  }
+  const identifier = field('identifier').toLowerCase() || email;
   if (!signup && (!identifier || identifier.length > 254)) return json({ error: 'Enter your username or email address.' }, 400);
   if (await limit(db, (signup ? 'signup:' : 'login:') + await digest(ip), signup ? 6 : 20)) {
     return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
   }
-  if (signup) {
-    const salt = random(16);
-    const hash = await passwordHash(data.password, salt);
-    const account = await db.prepare(
-      'INSERT INTO accounts (username, username_key, email, salt, password_hash) VALUES (?, ?, ?, ?, ?) ' +
-      'ON CONFLICT DO NOTHING RETURNING id, username'
-    ).bind(username, username.toLowerCase(), email, salt, hash).first();
-    if (!account) return json({ error: 'That username or email is already in use.' }, 409);
-    return beginSession(db, request, account);
-  }
-  const account = await db.prepare('SELECT id, username, salt, password_hash FROM accounts WHERE username_key = ? OR email = ?')
-    .bind(identifier, identifier).first();
+  if (signup) return createAccount(db, data, email, username);
+  const account = await db.prepare(
+    'SELECT accounts.id, accounts.salt, accounts.password_hash, ' + accountIdentity +
+    ' FROM accounts WHERE username_key = ? OR email = ?'
+  ).bind(identifier, identifier).first();
   if (await limit(db, 'account:' + await digest(account ? String(account.id) : identifier), 10)) {
     return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
   }

@@ -8,7 +8,7 @@ The Render Free Web Service serves the catalogue and account API over HTTPS. Neo
 2. Create a project on the **Free** plan in [Neon](https://console.neon.tech/). A project you own can hold student records. Use an unclaimed project only for disposable testing.
 3. In the Neon project, choose **Connect** and copy the Postgres connection string.
 4. In [Render](https://dashboard.render.com/), create a **Blueprint** from the GitHub repository. Give Render access to that repository if prompted. Check that the web service is **Free** and paste the connection string into the private `DATABASE_URL` field. Keep the connection string in Render. The Blueprint declares no disks or paid instances.
-5. After the deploy passes its health check, open the Render HTTPS URL. Sign up with a test account, save a profile and eligibility answers, sign out, and sign in again to confirm that the answers load.
+5. After the deploy passes its health check, open the Render HTTPS URL. Sign up with a test email and password, then sign in and save an academic profile. Use **Find matching opportunities** to save eligibility answers. Sign out and sign back in to confirm that the profile and answers load.
 
 For an existing Render Web Service, set **Free**, use `npm ci --omit=dev` for the build command, `node local-server.mjs` for the start command, and `/healthz` as the health check path. Set `NODE_VERSION` to `24.x` and add the private `DATABASE_URL` under **Environment**.
 
@@ -20,7 +20,7 @@ The browser sends registration and profile requests to an account API over HTTPS
 
 | When a student… | Neon table | Stored data |
 | --- | --- | --- |
-| Creates an account | `accounts` | Internal account ID, username, email, and a salted password hash |
+| Creates an account | `accounts` | Internal account ID, username, email, display name, and a salted password hash |
 | Signs in | `account_sessions` | Hashed session token, owner account ID, and expiration |
 | Saves an academic profile | `academic_profiles` | Degree level, major, study year, skills, languages, and interests |
 | Saves catalogue preferences | `opportunity_preferences` | Destination, opportunity type, and funding preference |
