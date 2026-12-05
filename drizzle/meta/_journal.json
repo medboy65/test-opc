@@ -1,0 +1,11 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {"idx": 0, "version": "6", "when": 1796292000000, "tag": "0000_accounts", "breakpoints": true},
+    {"idx": 1, "version": "6", "when": 1796306400000, "tag": "0001_password_reset", "breakpoints": true},
+    {"idx": 2, "version": "6", "when": 1796310000000, "tag": "0002_academic_profiles", "breakpoints": true},
+    {"idx": 3, "version": "6", "when": 1796385600000, "tag": "0003_opportunity_preferences", "breakpoints": true},
+    {"idx": 4, "version": "6", "when": 1796457600000, "tag": "0004_matching_answers", "breakpoints": true}
+  ]
+}

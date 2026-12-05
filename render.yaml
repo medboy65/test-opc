@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: opportunity-bridge
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node local-server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 24.x
+      - key: DATABASE_URL
+        sync: false

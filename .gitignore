@@ -1,0 +1,8 @@
+/dist/
+/local-data/
+/node_modules/
+/.env
+/.env.*
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
